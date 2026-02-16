@@ -5,9 +5,12 @@ import RedEnvelopeTree from '@/components/RedEnvelopeTree';
 import PrizeModal from '@/components/PrizeModal';
 
 interface Prize {
-    type: 'gold' | 'silver' | 'bronze' | 'empty';
+    id: string;
+    name: string;
     amount: number;
-    displayName: string;
+    color: string;
+    icon: string;
+    tetWish?: string;
 }
 
 export default function Home() {

@@ -3,9 +3,12 @@
 import { useEffect, useState } from 'react';
 
 interface Prize {
-    type: 'gold' | 'silver' | 'bronze' | 'empty';
+    id: string;
+    name: string;
     amount: number;
-    displayName: string;
+    color: string;
+    icon: string;
+    tetWish?: string;
 }
 
 interface PrizeModalProps {
@@ -22,42 +25,39 @@ export default function PrizeModal({ prize, playerName, onClose }: PrizeModalPro
     }, []);
 
     const getPrizeColor = () => {
-        switch (prize.type) {
+        switch (prize.color) {
             case 'gold':
                 return 'from-yellow-400 to-yellow-600';
             case 'silver':
                 return 'from-gray-300 to-gray-500';
             case 'bronze':
                 return 'from-orange-400 to-orange-600';
+            case 'red':
+                return 'from-red-400 to-red-600';
+            case 'blue':
+                return 'from-blue-400 to-blue-600';
+            case 'green':
+                return 'from-green-400 to-green-600';
+            case 'purple':
+                return 'from-purple-400 to-purple-600';
+            case 'pink':
+                return 'from-pink-400 to-pink-600';
             default:
                 return 'from-gray-600 to-gray-800';
         }
     };
 
-    const getPrizeEmoji = () => {
-        switch (prize.type) {
-            case 'gold':
-                return '🏆';
-            case 'silver':
-                return '🥈';
-            case 'bronze':
-                return '🥉';
-            default:
-                return '🍀';
-        }
-    };
-
     const getPrizeTitle = () => {
-        switch (prize.type) {
-            case 'gold':
-                return 'CHÚC MỪNG! 🎉';
-            case 'silver':
-                return 'XIN CHÚC MỪNG! 🎊';
-            case 'bronze':
-                return 'CHÚC MỪNG BẠN! ✨';
-            default:
-                return 'Ôi không! 😅';
+        if (prize.amount === 0) {
+            return 'Chúc bạn may mắn! 🍀';
+        } else if (prize.amount >= 500000) {
+            return 'CHÚC MỪNG! 🎉';
+        } else if (prize.amount >= 200000) {
+            return 'XIN CHÚC MỪNG! 🎊';
+        } else if (prize.amount > 0) {
+            return 'CHÚC MỪNG BẠN! ✨';
         }
+        return 'Chúc bạn may mắn! 🍀';
     };
 
     return (
@@ -67,7 +67,7 @@ export default function PrizeModal({ prize, playerName, onClose }: PrizeModalPro
                     }`}
             >
                 {/* Confetti effect for winners */}
-                {prize.type !== 'empty' && (
+                {prize.amount > 0 && (
                     <div className="absolute inset-0 overflow-hidden pointer-events-none rounded-3xl">
                         {[...Array(20)].map((_, i) => (
                             <div
@@ -86,7 +86,7 @@ export default function PrizeModal({ prize, playerName, onClose }: PrizeModalPro
 
                 <div className="text-center relative">
                     <div className="text-7xl mb-4 animate-bounce">
-                        {getPrizeEmoji()}
+                        {prize.icon}
                     </div>
 
                     <h2 className="text-4xl font-bold gradient-text mb-4">
@@ -99,14 +99,26 @@ export default function PrizeModal({ prize, playerName, onClose }: PrizeModalPro
 
                     <div className={`bg-gradient-to-r ${getPrizeColor()} p-6 rounded-2xl mb-6 shadow-lg`}>
                         <p className="text-white text-3xl font-bold">
-                            {prize.displayName}
+                            {prize.name}
                         </p>
+                        {prize.amount > 0 && (
+                            <p className="text-white text-2xl mt-2">
+                                {prize.amount.toLocaleString('vi-VN')}đ
+                            </p>
+                        )}
                     </div>
 
-                    {prize.type === 'empty' ? (
-                        <p className="text-gray-300 mb-6">
-                            Đừng buồn! Hãy thử lại lần sau nhé! 💪
-                        </p>
+                    {prize.amount === 0 ? (
+                        <div className="mb-6">
+                            {prize.tetWish && (
+                                <p className="text-yellow-200 text-lg mb-3 font-medium">
+                                    {prize.tetWish}
+                                </p>
+                            )}
+                            <p className="text-gray-300">
+                                Đừng buồn! Hãy thử lại lần sau nhé! 💪
+                            </p>
+                        </div>
                     ) : (
                         <p className="text-yellow-200 mb-6">
                             Bạn đã nhận được phần thưởng! 🎁

@@ -1,25 +1,24 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-
-interface Prize {
-    type: 'gold' | 'silver' | 'bronze' | 'empty';
-    amount: number;
-    remaining: number;
-    displayName: string;
-}
+import { IPrize } from '@/models/Game';
 
 interface GameConfig {
     totalRedEnvelopes: number;
-    prizes: Prize[];
+    prizes: IPrize[];
+    tetWishes: string[];
     isActive: boolean;
 }
 
 interface Player {
     _id: string;
     name: string;
-    prizeType: string;
+    prizeId: string;
     prizeName: string;
+    prizeAmount: number;
+    prizeColor: string;
+    prizeIcon: string;
+    tetWish?: string;
     playedAt: string;
 }
 
@@ -30,16 +29,13 @@ export default function AdminPage() {
     const [config, setConfig] = useState<GameConfig | null>(null);
     const [players, setPlayers] = useState<Player[]>([]);
     const [isLoading, setIsLoading] = useState(false);
-    const [activeTab, setActiveTab] = useState<'results' | 'config'>('results');
+    const [activeTab, setActiveTab] = useState<'results' | 'config' | 'wishes'>('results');
 
     // Form states for config
     const [totalEnvelopes, setTotalEnvelopes] = useState(100);
-    const [goldCount, setGoldCount] = useState(5);
-    const [goldAmount, setGoldAmount] = useState(500000);
-    const [silverCount, setSilverCount] = useState(10);
-    const [silverAmount, setSilverAmount] = useState(200000);
-    const [bronzeCount, setBronzeCount] = useState(20);
-    const [bronzeAmount, setBronzeAmount] = useState(50000);
+    const [prizes, setPrizes] = useState<IPrize[]>([]);
+    const [tetWishes, setTetWishes] = useState<string[]>([]);
+    const [newWish, setNewWish] = useState('');
 
     useEffect(() => {
         if (isLoggedIn) {
@@ -51,22 +47,8 @@ export default function AdminPage() {
     useEffect(() => {
         if (config) {
             setTotalEnvelopes(config.totalRedEnvelopes);
-            const gold = config.prizes.find(p => p.type === 'gold');
-            const silver = config.prizes.find(p => p.type === 'silver');
-            const bronze = config.prizes.find(p => p.type === 'bronze');
-
-            if (gold) {
-                setGoldCount(gold.remaining);
-                setGoldAmount(gold.amount);
-            }
-            if (silver) {
-                setSilverCount(silver.remaining);
-                setSilverAmount(silver.amount);
-            }
-            if (bronze) {
-                setBronzeCount(bronze.remaining);
-                setBronzeAmount(bronze.amount);
-            }
+            setPrizes(config.prizes);
+            setTetWishes(config.tetWishes || []);
         }
     }, [config]);
 
@@ -154,10 +136,10 @@ export default function AdminPage() {
         e.preventDefault();
         setIsLoading(true);
 
-        const emptyCount = totalEnvelopes - goldCount - silverCount - bronzeCount;
+        const totalPrizes = prizes.reduce((sum, p) => sum + p.remaining, 0);
 
-        if (emptyCount < 0) {
-            alert('Tổng số lì xì không hợp lệ!');
+        if (totalPrizes !== totalEnvelopes) {
+            alert(`Tổng số lì xì phải bằng ${totalEnvelopes}! Hiện tại: ${totalPrizes}`);
             setIsLoading(false);
             return;
         }
@@ -170,12 +152,8 @@ export default function AdminPage() {
                 },
                 body: JSON.stringify({
                     totalRedEnvelopes: totalEnvelopes,
-                    prizes: [
-                        { type: 'gold', amount: goldAmount, remaining: goldCount, displayName: `${goldAmount.toLocaleString('vi-VN')}đ` },
-                        { type: 'silver', amount: silverAmount, remaining: silverCount, displayName: `${silverAmount.toLocaleString('vi-VN')}đ` },
-                        { type: 'bronze', amount: bronzeAmount, remaining: bronzeCount, displayName: `${bronzeAmount.toLocaleString('vi-VN')}đ` },
-                        { type: 'empty', amount: 0, remaining: emptyCount, displayName: 'Chúc bạn may mắn lần sau!' },
-                    ],
+                    prizes: prizes,
+                    tetWishes: tetWishes,
                 }),
             });
 
@@ -195,17 +173,57 @@ export default function AdminPage() {
         }
     };
 
-    const getPrizeTypeColor = (type: string) => {
-        switch (type) {
-            case 'gold':
-                return 'bg-yellow-500';
-            case 'silver':
-                return 'bg-gray-400';
-            case 'bronze':
-                return 'bg-orange-500';
-            default:
-                return 'bg-gray-600';
+    const addPrize = () => {
+        const newId = `prize_${Date.now()}`;
+        setPrizes([
+            ...prizes,
+            {
+                id: newId,
+                name: 'Phần thưởng mới',
+                amount: 0,
+                remaining: 0,
+                color: 'blue',
+                icon: '🎁',
+            },
+        ]);
+    };
+
+    const updatePrize = (index: number, field: keyof IPrize, value: string | number) => {
+        const newPrizes = [...prizes];
+        (newPrizes[index] as any)[field] = value;
+        setPrizes(newPrizes);
+    };
+
+    const removePrize = (index: number) => {
+        if (confirm('Bạn có chắc muốn xóa phần thưởng này?')) {
+            setPrizes(prizes.filter((_, i) => i !== index));
         }
+    };
+
+    const addWish = () => {
+        if (newWish.trim()) {
+            setTetWishes([...tetWishes, newWish.trim()]);
+            setNewWish('');
+        }
+    };
+
+    const removeWish = (index: number) => {
+        setTetWishes(tetWishes.filter((_, i) => i !== index));
+    };
+
+    const getPrizeColorClass = (color: string) => {
+        const colorMap: Record<string, string> = {
+            gold: 'bg-yellow-500',
+            silver: 'bg-gray-400',
+            bronze: 'bg-orange-500',
+            red: 'bg-red-500',
+            blue: 'bg-blue-500',
+            green: 'bg-green-500',
+            purple: 'bg-purple-500',
+            pink: 'bg-pink-500',
+            gray: 'bg-gray-600',
+        };
+        return colorMap[color] || 'bg-gray-600';
     };
 
     if (!isLoggedIn) {
@@ -277,7 +295,7 @@ export default function AdminPage() {
                 </div>
 
                 {/* Tabs */}
-                <div className="flex gap-4 mb-6">
+                <div className="flex gap-4 mb-6 flex-wrap">
                     <button
                         onClick={() => setActiveTab('results')}
                         className={`px-6 py-3 rounded-lg font-bold transition-all ${activeTab === 'results'
@@ -294,7 +312,16 @@ export default function AdminPage() {
                                 : 'bg-red-900/50 text-yellow-200 hover:bg-red-900/70'
                             }`}
                     >
-                        ⚙️ Cấu hình
+                        ⚙️ Cấu hình phần thưởng
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('wishes')}
+                        className={`px-6 py-3 rounded-lg font-bold transition-all ${activeTab === 'wishes'
+                                ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-red-900'
+                                : 'bg-red-900/50 text-yellow-200 hover:bg-red-900/70'
+                            }`}
+                    >
+                        🎊 Lời chúc tết
                     </button>
                 </div>
 
@@ -320,7 +347,7 @@ export default function AdminPage() {
                                 <div className="bg-gradient-to-br from-purple-500/20 to-purple-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-purple-500/30">
                                     <div className="text-purple-400 text-sm mb-2">Người thắng</div>
                                     <div className="text-3xl font-bold text-white">
-                                        {players.filter(p => p.prizeType !== 'empty').length}
+                                        {players.filter(p => p.prizeAmount > 0).length}
                                     </div>
                                 </div>
                             </div>
@@ -345,8 +372,9 @@ export default function AdminPage() {
                                         <tr>
                                             <th className="px-6 py-4 text-left text-yellow-400 font-bold">#</th>
                                             <th className="px-6 py-4 text-left text-yellow-400 font-bold">Tên</th>
-                                            <th className="px-6 py-4 text-left text-yellow-400 font-bold">Loại</th>
                                             <th className="px-6 py-4 text-left text-yellow-400 font-bold">Phần thưởng</th>
+                                            <th className="px-6 py-4 text-left text-yellow-400 font-bold">Giá trị</th>
+                                            <th className="px-6 py-4 text-left text-yellow-400 font-bold">Lời chúc</th>
                                             <th className="px-6 py-4 text-left text-yellow-400 font-bold">Thời gian</th>
                                         </tr>
                                     </thead>
@@ -356,11 +384,16 @@ export default function AdminPage() {
                                                 <td className="px-6 py-4 text-gray-300">{index + 1}</td>
                                                 <td className="px-6 py-4 text-white font-medium">{player.name}</td>
                                                 <td className="px-6 py-4">
-                                                    <span className={`px-3 py-1 rounded-full text-white text-sm font-bold ${getPrizeTypeColor(player.prizeType)}`}>
-                                                        {player.prizeType}
+                                                    <span className={`px-3 py-1 rounded-full text-white text-sm font-bold ${getPrizeColorClass(player.prizeColor)}`}>
+                                                        {player.prizeIcon} {player.prizeName}
                                                     </span>
                                                 </td>
-                                                <td className="px-6 py-4 text-yellow-200">{player.prizeName}</td>
+                                                <td className="px-6 py-4 text-yellow-200">
+                                                    {player.prizeAmount > 0 ? `${player.prizeAmount.toLocaleString('vi-VN')}đ` : '-'}
+                                                </td>
+                                                <td className="px-6 py-4 text-gray-400 max-w-xs truncate">
+                                                    {player.tetWish || '-'}
+                                                </td>
                                                 <td className="px-6 py-4 text-gray-400">
                                                     {new Date(player.playedAt).toLocaleString('vi-VN')}
                                                 </td>
@@ -380,7 +413,7 @@ export default function AdminPage() {
 
                 {activeTab === 'config' && (
                     <div className="bg-gradient-to-br from-red-900/50 to-red-950/50 backdrop-blur-sm p-8 rounded-2xl border-2 border-yellow-500/30">
-                        <h2 className="text-2xl font-bold text-yellow-400 mb-6">Cấu hình Game</h2>
+                        <h2 className="text-2xl font-bold text-yellow-400 mb-6">Cấu hình Phần thưởng</h2>
 
                         <form onSubmit={handleUpdateConfig} className="space-y-6">
                             <div>
@@ -395,84 +428,101 @@ export default function AdminPage() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-yellow-200 mb-2 font-medium">Số lượng Vàng 🏆</label>
-                                    <input
-                                        type="number"
-                                        value={goldCount}
-                                        onChange={(e) => setGoldCount(parseInt(e.target.value))}
-                                        className="w-full px-4 py-3 rounded-lg bg-black/30 border-2 border-yellow-500/50 text-white focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50 transition-all"
-                                        min="0"
-                                        required
-                                    />
+                            <div>
+                                <div className="flex justify-between items-center mb-4">
+                                    <h3 className="text-xl font-bold text-yellow-200">Danh sách phần thưởng</h3>
+                                    <button
+                                        type="button"
+                                        onClick={addPrize}
+                                        className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold transition-all"
+                                    >
+                                        + Thêm phần thưởng
+                                    </button>
                                 </div>
-                                <div>
-                                    <label className="block text-yellow-200 mb-2 font-medium">Giá trị Vàng (VNĐ)</label>
-                                    <input
-                                        type="number"
-                                        value={goldAmount}
-                                        onChange={(e) => setGoldAmount(parseInt(e.target.value))}
-                                        className="w-full px-4 py-3 rounded-lg bg-black/30 border-2 border-yellow-500/50 text-white focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50 transition-all"
-                                        min="0"
-                                        required
-                                    />
-                                </div>
-                            </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-yellow-200 mb-2 font-medium">Số lượng Bạc 🥈</label>
-                                    <input
-                                        type="number"
-                                        value={silverCount}
-                                        onChange={(e) => setSilverCount(parseInt(e.target.value))}
-                                        className="w-full px-4 py-3 rounded-lg bg-black/30 border-2 border-yellow-500/50 text-white focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50 transition-all"
-                                        min="0"
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-yellow-200 mb-2 font-medium">Giá trị Bạc (VNĐ)</label>
-                                    <input
-                                        type="number"
-                                        value={silverAmount}
-                                        onChange={(e) => setSilverAmount(parseInt(e.target.value))}
-                                        className="w-full px-4 py-3 rounded-lg bg-black/30 border-2 border-yellow-500/50 text-white focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50 transition-all"
-                                        min="0"
-                                        required
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-yellow-200 mb-2 font-medium">Số lượng Đồng 🥉</label>
-                                    <input
-                                        type="number"
-                                        value={bronzeCount}
-                                        onChange={(e) => setBronzeCount(parseInt(e.target.value))}
-                                        className="w-full px-4 py-3 rounded-lg bg-black/30 border-2 border-yellow-500/50 text-white focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50 transition-all"
-                                        min="0"
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-yellow-200 mb-2 font-medium">Giá trị Đồng (VNĐ)</label>
-                                    <input
-                                        type="number"
-                                        value={bronzeAmount}
-                                        onChange={(e) => setBronzeAmount(parseInt(e.target.value))}
-                                        className="w-full px-4 py-3 rounded-lg bg-black/30 border-2 border-yellow-500/50 text-white focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50 transition-all"
-                                        min="0"
-                                        required
-                                    />
+                                <div className="space-y-4">
+                                    {prizes.map((prize, index) => (
+                                        <div key={prize.id} className="bg-black/30 p-4 rounded-lg border-2 border-yellow-500/30">
+                                            <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+                                                <div className="md:col-span-2">
+                                                    <label className="block text-yellow-200 text-sm mb-1">Tên phần thưởng</label>
+                                                    <input
+                                                        type="text"
+                                                        value={prize.name}
+                                                        onChange={(e) => updatePrize(index, 'name', e.target.value)}
+                                                        className="w-full px-3 py-2 rounded bg-black/50 border border-yellow-500/50 text-white text-sm"
+                                                        required
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-yellow-200 text-sm mb-1">Giá trị (VNĐ)</label>
+                                                    <input
+                                                        type="number"
+                                                        value={prize.amount}
+                                                        onChange={(e) => updatePrize(index, 'amount', parseInt(e.target.value))}
+                                                        className="w-full px-3 py-2 rounded bg-black/50 border border-yellow-500/50 text-white text-sm"
+                                                        min="0"
+                                                        required
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-yellow-200 text-sm mb-1">Số lượng</label>
+                                                    <input
+                                                        type="number"
+                                                        value={prize.remaining}
+                                                        onChange={(e) => updatePrize(index, 'remaining', parseInt(e.target.value))}
+                                                        className="w-full px-3 py-2 rounded bg-black/50 border border-yellow-500/50 text-white text-sm"
+                                                        min="0"
+                                                        required
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-yellow-200 text-sm mb-1">Màu</label>
+                                                    <select
+                                                        value={prize.color}
+                                                        onChange={(e) => updatePrize(index, 'color', e.target.value)}
+                                                        className="w-full px-3 py-2 rounded bg-black/50 border border-yellow-500/50 text-white text-sm"
+                                                    >
+                                                        <option value="gold">Vàng</option>
+                                                        <option value="silver">Bạc</option>
+                                                        <option value="bronze">Đồng</option>
+                                                        <option value="red">Đỏ</option>
+                                                        <option value="blue">Xanh dương</option>
+                                                        <option value="green">Xanh lá</option>
+                                                        <option value="purple">Tím</option>
+                                                        <option value="pink">Hồng</option>
+                                                        <option value="gray">Xám</option>
+                                                    </select>
+                                                </div>
+                                                <div className="flex items-end gap-2">
+                                                    <div className="flex-1">
+                                                        <label className="block text-yellow-200 text-sm mb-1">Icon</label>
+                                                        <input
+                                                            type="text"
+                                                            value={prize.icon}
+                                                            onChange={(e) => updatePrize(index, 'icon', e.target.value)}
+                                                            className="w-full px-3 py-2 rounded bg-black/50 border border-yellow-500/50 text-white text-sm"
+                                                            placeholder="🎁"
+                                                            required
+                                                        />
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => removePrize(index)}
+                                                        className="px-3 py-2 rounded bg-red-600 hover:bg-red-500 text-white font-bold transition-all"
+                                                    >
+                                                        🗑️
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
 
                             <div className="bg-yellow-500/10 border-2 border-yellow-500/30 rounded-lg p-4">
                                 <p className="text-yellow-200">
-                                    Số lì xì trống: <span className="font-bold">{totalEnvelopes - goldCount - silverCount - bronzeCount}</span>
+                                    Tổng số lì xì đã cấu hình: <span className="font-bold">{prizes.reduce((sum, p) => sum + p.remaining, 0)}</span> / {totalEnvelopes}
                                 </p>
                             </div>
 
@@ -484,6 +534,64 @@ export default function AdminPage() {
                                 {isLoading ? 'Đang lưu...' : '💾 Lưu cấu hình'}
                             </button>
                         </form>
+                    </div>
+                )}
+
+                {activeTab === 'wishes' && (
+                    <div className="bg-gradient-to-br from-red-900/50 to-red-950/50 backdrop-blur-sm p-8 rounded-2xl border-2 border-yellow-500/30">
+                        <h2 className="text-2xl font-bold text-yellow-400 mb-6">Lời chúc Tết</h2>
+                        <p className="text-gray-300 mb-6">
+                            Các lời chúc này sẽ hiển thị ngẫu nhiên khi người chơi không trúng thưởng (phần thưởng có giá trị = 0đ)
+                        </p>
+
+                        <div className="mb-6">
+                            <div className="flex gap-2">
+                                <input
+                                    type="text"
+                                    value={newWish}
+                                    onChange={(e) => setNewWish(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addWish())}
+                                    placeholder="Nhập lời chúc mới..."
+                                    className="flex-1 px-4 py-3 rounded-lg bg-black/30 border-2 border-yellow-500/50 text-white focus:outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/50 transition-all"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={addWish}
+                                    className="px-6 py-3 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold transition-all"
+                                >
+                                    + Thêm
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="space-y-3 mb-6">
+                            {tetWishes.map((wish, index) => (
+                                <div key={index} className="flex items-center gap-3 bg-black/30 p-4 rounded-lg border border-yellow-500/30">
+                                    <span className="text-2xl">🎊</span>
+                                    <p className="flex-1 text-white">{wish}</p>
+                                    <button
+                                        onClick={() => removeWish(index)}
+                                        className="px-3 py-2 rounded bg-red-600 hover:bg-red-500 text-white font-bold transition-all"
+                                    >
+                                        🗑️
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+
+                        {tetWishes.length === 0 && (
+                            <div className="text-center py-8 text-gray-400">
+                                Chưa có lời chúc nào. Hãy thêm lời chúc tết!
+                            </div>
+                        )}
+
+                        <button
+                            onClick={handleUpdateConfig}
+                            disabled={isLoading}
+                            className="w-full py-4 rounded-lg bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-400 hover:to-yellow-500 text-red-900 font-bold text-xl disabled:opacity-50 transition-all transform hover:scale-105 active:scale-95 shadow-lg"
+                        >
+                            {isLoading ? 'Đang lưu...' : '💾 Lưu lời chúc'}
+                        </button>
                     </div>
                 )}
             </div>

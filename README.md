@@ -9,14 +9,16 @@
 - 🎮 Nhập tên để bắt đầu chơi
 - 🌳 Cây lì xì tương tác với hiệu ứng đẹp mắt
 - 🎁 Mở lì xì ngẫu nhiên để nhận quà
-- 🏆 Các loại phần thưởng: Vàng, Bạc, Đồng, hoặc Trống
+- 🏆 Phần thưởng đa dạng với nhiều loại khác nhau
+- 🎊 Lời chúc tết ngẫu nhiên khi không trúng thưởng
 - 🎨 Giao diện đẹp với animation mượt mà
 
 ### Cho Admin:
 
 - 🔐 Đăng nhập bảo mật
 - 📊 Xem thống kê và kết quả chi tiết
-- ⚙️ Cấu hình số lượng lì xì và phần thưởng
+- ⚙️ **Thêm/xóa/sửa phần thưởng tùy ý** (tên, giá trị, màu sắc, icon)
+- 🎊 **Quản lý lời chúc tết** cho người không trúng thưởng
 - 🔄 Reset game để chơi lại từ đầu
 
 ## 🚀 Cài đặt
@@ -112,9 +114,10 @@ lixitet/
 
 1. Truy cập `/admin`
 2. Đăng nhập với username và password (mặc định: admin/admin123)
-3. Xem kết quả trong tab "Kết quả"
-4. Cấu hình game trong tab "Cấu hình"
-5. Reset game khi cần thiết
+3. **Tab "Kết quả"**: Xem thống kê và danh sách người chơi
+4. **Tab "Cấu hình phần thưởng"**: Thêm/xóa/sửa phần thưởng tùy ý
+5. **Tab "Lời chúc tết"**: Quản lý danh sách lời chúc
+6. Reset game khi cần thiết
 
 ## 🛠️ Công nghệ sử dụng
 

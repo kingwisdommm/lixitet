@@ -56,24 +56,44 @@ export async function POST(request: Request) {
 
     // Update the prize count
     const prizeIndex = config.prizes.findIndex(
-      (p) => p.type === selectedPrize.type,
+      (p) => p.id === selectedPrize.id,
     );
     config.prizes[prizeIndex].remaining -= 1;
     await config.save();
 
+    // Get random Tet wish if prize amount is 0 (empty/no prize)
+    let tetWish: string | undefined;
+    if (
+      selectedPrize.amount === 0 &&
+      config.tetWishes &&
+      config.tetWishes.length > 0
+    ) {
+      const randomWishIndex = Math.floor(
+        Math.random() * config.tetWishes.length,
+      );
+      tetWish = config.tetWishes[randomWishIndex];
+    }
+
     // Save player result
     const player = await Player.create({
       name: playerName,
-      prizeType: selectedPrize.type,
-      prizeName: selectedPrize.displayName,
+      prizeId: selectedPrize.id,
+      prizeName: selectedPrize.name,
+      prizeAmount: selectedPrize.amount,
+      prizeColor: selectedPrize.color,
+      prizeIcon: selectedPrize.icon,
+      tetWish: tetWish,
     });
 
     return NextResponse.json({
       success: true,
       prize: {
-        type: selectedPrize.type,
+        id: selectedPrize.id,
+        name: selectedPrize.name,
         amount: selectedPrize.amount,
-        displayName: selectedPrize.displayName,
+        color: selectedPrize.color,
+        icon: selectedPrize.icon,
+        tetWish: tetWish,
       },
       player,
     });

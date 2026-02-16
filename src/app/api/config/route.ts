@@ -2,6 +2,19 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import { GameConfig } from "@/models/Game";
 
+const DEFAULT_TET_WISHES = [
+  "Chúc bạn năm mới an khang thịnh vượng! 🎊",
+  "Vạn sự như ý, phát tài phát lộc! 💰",
+  "Sức khỏe dồi dào, công việc thuận lợi! 🌟",
+  "Gia đình hạnh phúc, tình duyên viên mãn! ❤️",
+  "Tiền vào như nước, của cải đầy nhà! 🏠",
+  "Học hành tiến bộ, sự nghiệp thăng tiến! 📚",
+  "Phúc lộc thọ đầy đủ, tài lộc kéo đến! 🎁",
+  "Năm mới nhiều niềm vui, ít lo âu! 😊",
+  "Mọi điều ước đều thành hiện thực! ✨",
+  "Cát tường như ý, bình an vạn sự! 🍀",
+];
+
 export async function GET() {
   try {
     await dbConnect();
@@ -14,30 +27,39 @@ export async function GET() {
         totalRedEnvelopes: 100,
         prizes: [
           {
-            type: "gold",
+            id: "gold",
+            name: "Giải Vàng",
             amount: 500000,
             remaining: 5,
-            displayName: "500,000đ",
+            color: "gold",
+            icon: "🏆",
           },
           {
-            type: "silver",
+            id: "silver",
+            name: "Giải Bạc",
             amount: 200000,
             remaining: 10,
-            displayName: "200,000đ",
+            color: "silver",
+            icon: "🥈",
           },
           {
-            type: "bronze",
+            id: "bronze",
+            name: "Giải Đồng",
             amount: 50000,
             remaining: 20,
-            displayName: "50,000đ",
+            color: "bronze",
+            icon: "🥉",
           },
           {
-            type: "empty",
+            id: "empty",
+            name: "Chúc bạn may mắn lần sau",
             amount: 0,
             remaining: 65,
-            displayName: "Chúc bạn may mắn lần sau!",
+            color: "gray",
+            icon: "🍀",
           },
         ],
+        tetWishes: DEFAULT_TET_WISHES,
         isActive: true,
       });
     }
@@ -64,6 +86,7 @@ export async function POST(request: Request) {
     const config = await GameConfig.create({
       totalRedEnvelopes: body.totalRedEnvelopes,
       prizes: body.prizes,
+      tetWishes: body.tetWishes || DEFAULT_TET_WISHES,
       isActive: true,
     });
 
