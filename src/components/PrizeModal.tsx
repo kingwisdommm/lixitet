@@ -129,7 +129,7 @@ export default function PrizeModal({ prize, playerName, onClose }: PrizeModalPro
                         onClick={onClose}
                         className="w-full py-4 rounded-xl bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-400 hover:to-yellow-500 text-red-900 font-bold text-xl transition-all transform hover:scale-105 active:scale-95 shadow-lg"
                     >
-                        Chơi Lại 🔄
+                        Xem Kết Quả ✨
                     </button>
                 </div>
             </div>

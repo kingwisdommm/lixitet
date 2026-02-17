@@ -159,12 +159,25 @@ interface IPlayer {
 
 ### Quản lý lời chúc tết:
 
+#### Cách 1: Import từ thư viện (Khuyến nghị)
+
 1. Đăng nhập admin
 2. Chọn tab "🎊 Lời chúc tết"
-3. Nhập lời chúc mới vào ô input
+3. Trong phần "📚 Import từ thư viện":
+   - Nhấn vào danh mục muốn import (VD: 🏮 Truyền thống)
+   - Hoặc nhấn "📥 Import tất cả" để import 80+ lời chúc
+4. Xóa lời chúc không cần (nếu có)
+5. Nhấn "💾 Lưu lời chúc"
+
+#### Cách 2: Thêm thủ công
+
+1. Đăng nhập admin
+2. Chọn tab "🎊 Lời chúc tết"
+3. Nhập lời chúc mới vào ô input trong phần "✍️ Thêm lời chúc thủ công"
 4. Nhấn "+ Thêm"
-5. Xóa lời chúc không cần bằng nút 🗑️
-6. Nhấn "💾 Lưu lời chúc"
+5. Nhấn "💾 Lưu lời chúc"
+
+**Xem hướng dẫn chi tiết**: `WISHES_IMPORT_GUIDE.md`
 
 ## ⚠️ Lưu ý quan trọng
 

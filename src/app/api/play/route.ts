@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
-import { GameConfig, Player } from "@/models/Game";
+import { GameConfig, Player, IPrize } from "@/models/Game";
 
 export async function POST(request: Request) {
   try {
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
     // Check if there are any prizes left
     const totalRemaining = config.prizes.reduce(
-      (sum, prize) => sum + prize.remaining,
+      (sum: number, prize: IPrize) => sum + prize.remaining,
       0,
     );
 
@@ -38,9 +38,15 @@ export async function POST(request: Request) {
     }
 
     // Select a random prize based on remaining quantities
-    const availablePrizes = config.prizes.filter((p) => p.remaining > 0);
+    const availablePrizes = config.prizes.filter(
+      (p: IPrize) => p.remaining > 0,
+    );
     const randomIndex = Math.floor(
-      Math.random() * availablePrizes.reduce((sum, p) => sum + p.remaining, 0),
+      Math.random() *
+        availablePrizes.reduce(
+          (sum: number, p: IPrize) => sum + p.remaining,
+          0,
+        ),
     );
 
     let currentSum = 0;
@@ -56,7 +62,7 @@ export async function POST(request: Request) {
 
     // Update the prize count
     const prizeIndex = config.prizes.findIndex(
-      (p) => p.id === selectedPrize.id,
+      (p: IPrize) => p.id === selectedPrize.id,
     );
     config.prizes[prizeIndex].remaining -= 1;
     await config.save();

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { IPrize } from '@/models/Game';
+import { TET_WISHES_LIBRARY, getAllWishes, getWishesByCategory } from '@/lib/tetWishes';
 
 interface GameConfig {
     totalRedEnvelopes: number;
@@ -138,8 +139,9 @@ export default function AdminPage() {
 
         const totalPrizes = prizes.reduce((sum, p) => sum + p.remaining, 0);
 
-        if (totalPrizes !== totalEnvelopes) {
-            alert(`Tổng số lì xì phải bằng ${totalEnvelopes}! Hiện tại: ${totalPrizes}`);
+        // Only validate if total exceeds limit
+        if (totalPrizes > totalEnvelopes) {
+            alert(`Tổng số lì xì vượt quá ${totalEnvelopes}! Hiện tại: ${totalPrizes}. Vui lòng giảm số lượng.`);
             setIsLoading(false);
             return;
         }
@@ -160,10 +162,15 @@ export default function AdminPage() {
             const data = await response.json();
 
             if (data.success) {
-                alert('Cập nhật cấu hình thành công!');
+                const remaining = totalEnvelopes - totalPrizes;
+                if (remaining > 0) {
+                    alert(`Cập nhật thành công! Đã tự động thêm ${remaining} lì xì với lời chúc tết (0đ).`);
+                } else {
+                    alert('Cập nhật cấu hình thành công!');
+                }
                 fetchConfig();
             } else {
-                alert('Có lỗi xảy ra!');
+                alert(data.error || 'Có lỗi xảy ra!');
             }
         } catch (error) {
             console.error('Error:', error);
@@ -209,6 +216,32 @@ export default function AdminPage() {
 
     const removeWish = (index: number) => {
         setTetWishes(tetWishes.filter((_, i) => i !== index));
+    };
+
+    const importAllWishes = () => {
+        const allWishes = getAllWishes();
+        setTetWishes(allWishes);
+        alert(`Đã import ${allWishes.length} lời chúc từ thư viện!`);
+    };
+
+    const importWishesByCategory = (category: keyof typeof TET_WISHES_LIBRARY) => {
+        const wishes = getWishesByCategory(category);
+        setTetWishes([...tetWishes, ...wishes]);
+        alert(`Đã thêm ${wishes.length} lời chúc từ danh mục "${getCategoryName(category)}"!`);
+    };
+
+    const getCategoryName = (category: keyof typeof TET_WISHES_LIBRARY): string => {
+        const names: Record<keyof typeof TET_WISHES_LIBRARY, string> = {
+            traditional: 'Truyền thống',
+            modern: 'Hiện đại',
+            funny: 'Hài hước',
+            business: 'Kinh doanh',
+            love: 'Tình yêu',
+            family: 'Gia đình',
+            health: 'Sức khỏe',
+            students: 'Học sinh',
+        };
+        return names[category] || category;
     };
 
     const getPrizeColorClass = (color: string) => {
@@ -299,8 +332,8 @@ export default function AdminPage() {
                     <button
                         onClick={() => setActiveTab('results')}
                         className={`px-6 py-3 rounded-lg font-bold transition-all ${activeTab === 'results'
-                                ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-red-900'
-                                : 'bg-red-900/50 text-yellow-200 hover:bg-red-900/70'
+                            ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-red-900'
+                            : 'bg-red-900/50 text-yellow-200 hover:bg-red-900/70'
                             }`}
                     >
                         📊 Kết quả
@@ -308,8 +341,8 @@ export default function AdminPage() {
                     <button
                         onClick={() => setActiveTab('config')}
                         className={`px-6 py-3 rounded-lg font-bold transition-all ${activeTab === 'config'
-                                ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-red-900'
-                                : 'bg-red-900/50 text-yellow-200 hover:bg-red-900/70'
+                            ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-red-900'
+                            : 'bg-red-900/50 text-yellow-200 hover:bg-red-900/70'
                             }`}
                     >
                         ⚙️ Cấu hình phần thưởng
@@ -317,8 +350,8 @@ export default function AdminPage() {
                     <button
                         onClick={() => setActiveTab('wishes')}
                         className={`px-6 py-3 rounded-lg font-bold transition-all ${activeTab === 'wishes'
-                                ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-red-900'
-                                : 'bg-red-900/50 text-yellow-200 hover:bg-red-900/70'
+                            ? 'bg-gradient-to-r from-yellow-500 to-yellow-600 text-red-900'
+                            : 'bg-red-900/50 text-yellow-200 hover:bg-red-900/70'
                             }`}
                     >
                         🎊 Lời chúc tết
@@ -329,28 +362,59 @@ export default function AdminPage() {
                     <div>
                         {/* Statistics */}
                         {config && (
-                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                                <div className="bg-gradient-to-br from-yellow-500/20 to-yellow-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-yellow-500/30">
-                                    <div className="text-yellow-400 text-sm mb-2">Tổng lì xì</div>
-                                    <div className="text-3xl font-bold text-white">{config.totalRedEnvelopes}</div>
-                                </div>
-                                <div className="bg-gradient-to-br from-green-500/20 to-green-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-green-500/30">
-                                    <div className="text-green-400 text-sm mb-2">Đã chơi</div>
-                                    <div className="text-3xl font-bold text-white">{players.length}</div>
-                                </div>
-                                <div className="bg-gradient-to-br from-blue-500/20 to-blue-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-blue-500/30">
-                                    <div className="text-blue-400 text-sm mb-2">Còn lại</div>
-                                    <div className="text-3xl font-bold text-white">
-                                        {config.prizes.reduce((sum, p) => sum + p.remaining, 0)}
+                            <>
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                                    <div className="bg-gradient-to-br from-yellow-500/20 to-yellow-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-yellow-500/30">
+                                        <div className="text-yellow-400 text-sm mb-2">Tổng lì xì</div>
+                                        <div className="text-3xl font-bold text-white">{config.totalRedEnvelopes}</div>
+                                    </div>
+                                    <div className="bg-gradient-to-br from-green-500/20 to-green-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-green-500/30">
+                                        <div className="text-green-400 text-sm mb-2">Đã chơi</div>
+                                        <div className="text-3xl font-bold text-white">{players.length}</div>
+                                    </div>
+                                    <div className="bg-gradient-to-br from-blue-500/20 to-blue-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-blue-500/30">
+                                        <div className="text-blue-400 text-sm mb-2">Còn lại</div>
+                                        <div className="text-3xl font-bold text-white">
+                                            {config.prizes.reduce((sum, p) => sum + p.remaining, 0)}
+                                        </div>
+                                    </div>
+                                    <div className="bg-gradient-to-br from-purple-500/20 to-purple-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-purple-500/30">
+                                        <div className="text-purple-400 text-sm mb-2">Người thắng</div>
+                                        <div className="text-3xl font-bold text-white">
+                                            {players.filter(p => p.prizeAmount > 0).length}
+                                        </div>
                                     </div>
                                 </div>
-                                <div className="bg-gradient-to-br from-purple-500/20 to-purple-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-purple-500/30">
-                                    <div className="text-purple-400 text-sm mb-2">Người thắng</div>
-                                    <div className="text-3xl font-bold text-white">
-                                        {players.filter(p => p.prizeAmount > 0).length}
+
+                                {/* Prize Money Statistics */}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                    <div className="bg-gradient-to-br from-emerald-500/20 to-emerald-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-emerald-500/30">
+                                        <div className="text-emerald-400 text-sm mb-2">💰 Tổng ngân sách</div>
+                                        <div className="text-2xl font-bold text-white">
+                                            {config.prizes.reduce((sum, p) => sum + (p.amount * p.remaining), 0).toLocaleString('vi-VN')}đ
+                                        </div>
+                                        <div className="text-emerald-300 text-xs mt-1">Tổng giá trị còn lại</div>
+                                    </div>
+                                    <div className="bg-gradient-to-br from-orange-500/20 to-orange-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-orange-500/30">
+                                        <div className="text-orange-400 text-sm mb-2">💸 Đã phát thưởng</div>
+                                        <div className="text-2xl font-bold text-white">
+                                            {players.reduce((sum, p) => sum + (p.prizeAmount || 0), 0).toLocaleString('vi-VN')}đ
+                                        </div>
+                                        <div className="text-orange-300 text-xs mt-1">Tổng tiền đã trao</div>
+                                    </div>
+                                    <div className="bg-gradient-to-br from-cyan-500/20 to-cyan-600/20 backdrop-blur-sm p-6 rounded-xl border-2 border-cyan-500/30">
+                                        <div className="text-cyan-400 text-sm mb-2">📊 Tỷ lệ phát thưởng</div>
+                                        <div className="text-2xl font-bold text-white">
+                                            {players.length > 0
+                                                ? ((players.filter(p => p.prizeAmount > 0).length / players.length) * 100).toFixed(1)
+                                                : 0}%
+                                        </div>
+                                        <div className="text-cyan-300 text-xs mt-1">
+                                            {players.filter(p => p.prizeAmount > 0).length}/{players.length} người trúng
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            </>
                         )}
 
                         {/* Reset button */}
@@ -520,10 +584,23 @@ export default function AdminPage() {
                                 </div>
                             </div>
 
-                            <div className="bg-yellow-500/10 border-2 border-yellow-500/30 rounded-lg p-4">
+                            <div className="bg-yellow-500/10 border-2 border-yellow-500/30 rounded-lg p-4 space-y-2">
                                 <p className="text-yellow-200">
                                     Tổng số lì xì đã cấu hình: <span className="font-bold">{prizes.reduce((sum, p) => sum + p.remaining, 0)}</span> / {totalEnvelopes}
                                 </p>
+                                <p className="text-green-300">
+                                    💰 Tổng giá trị giải thưởng: <span className="font-bold text-2xl">{prizes.reduce((sum, p) => sum + (p.amount * p.remaining), 0).toLocaleString('vi-VN')}đ</span>
+                                </p>
+                                <div className="pt-2 border-t border-yellow-500/30">
+                                    <p className="text-gray-300 text-sm mb-1">Chi tiết theo phần thưởng:</p>
+                                    <div className="space-y-1">
+                                        {prizes.filter(p => p.amount > 0).map((prize, idx) => (
+                                            <p key={idx} className="text-gray-400 text-sm">
+                                                • {prize.icon} {prize.name}: {prize.amount.toLocaleString('vi-VN')}đ × {prize.remaining} = <span className="text-yellow-300 font-semibold">{(prize.amount * prize.remaining).toLocaleString('vi-VN')}đ</span>
+                                            </p>
+                                        ))}
+                                    </div>
+                                </div>
                             </div>
 
                             <button
@@ -544,7 +621,84 @@ export default function AdminPage() {
                             Các lời chúc này sẽ hiển thị ngẫu nhiên khi người chơi không trúng thưởng (phần thưởng có giá trị = 0đ)
                         </p>
 
+                        {/* Import from library */}
+                        <div className="mb-6 bg-blue-900/30 border-2 border-blue-500/30 rounded-xl p-6">
+                            <h3 className="text-xl font-bold text-blue-300 mb-4">📚 Import từ thư viện</h3>
+                            <p className="text-gray-300 mb-4 text-sm">
+                                Thư viện có sẵn 80+ lời chúc tết được phân loại theo chủ đề. Bạn có thể import tất cả hoặc chọn theo danh mục.
+                            </p>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+                                <button
+                                    type="button"
+                                    onClick={() => importWishesByCategory('traditional')}
+                                    className="px-4 py-3 rounded-lg bg-yellow-600 hover:bg-yellow-500 text-white font-bold transition-all text-left"
+                                >
+                                    🏮 Truyền thống (15 lời chúc)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => importWishesByCategory('modern')}
+                                    className="px-4 py-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all text-left"
+                                >
+                                    ✨ Hiện đại (10 lời chúc)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => importWishesByCategory('funny')}
+                                    className="px-4 py-3 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-bold transition-all text-left"
+                                >
+                                    😄 Hài hước (10 lời chúc)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => importWishesByCategory('business')}
+                                    className="px-4 py-3 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold transition-all text-left"
+                                >
+                                    💼 Kinh doanh (10 lời chúc)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => importWishesByCategory('love')}
+                                    className="px-4 py-3 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-all text-left"
+                                >
+                                    💕 Tình yêu (10 lời chúc)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => importWishesByCategory('family')}
+                                    className="px-4 py-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-bold transition-all text-left"
+                                >
+                                    👨‍👩‍👧 Gia đình (10 lời chúc)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => importWishesByCategory('health')}
+                                    className="px-4 py-3 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold transition-all text-left"
+                                >
+                                    💪 Sức khỏe (10 lời chúc)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => importWishesByCategory('students')}
+                                    className="px-4 py-3 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold transition-all text-left"
+                                >
+                                    📚 Học sinh (10 lời chúc)
+                                </button>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={importAllWishes}
+                                className="w-full px-6 py-3 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold transition-all transform hover:scale-105"
+                            >
+                                📥 Import tất cả (80+ lời chúc)
+                            </button>
+                        </div>
+
+                        {/* Manual add */}
                         <div className="mb-6">
+                            <h3 className="text-lg font-bold text-yellow-200 mb-3">✍️ Thêm lời chúc thủ công</h3>
                             <div className="flex gap-2">
                                 <input
                                     type="text"
@@ -564,31 +718,54 @@ export default function AdminPage() {
                             </div>
                         </div>
 
-                        <div className="space-y-3 mb-6">
-                            {tetWishes.map((wish, index) => (
-                                <div key={index} className="flex items-center gap-3 bg-black/30 p-4 rounded-lg border border-yellow-500/30">
-                                    <span className="text-2xl">🎊</span>
-                                    <p className="flex-1 text-white">{wish}</p>
+                        {/* Current wishes list */}
+                        <div className="mb-6">
+                            <div className="flex justify-between items-center mb-3">
+                                <h3 className="text-lg font-bold text-yellow-200">
+                                    📋 Danh sách lời chúc hiện tại ({tetWishes.length})
+                                </h3>
+                                {tetWishes.length > 0 && (
                                     <button
-                                        onClick={() => removeWish(index)}
-                                        className="px-3 py-2 rounded bg-red-600 hover:bg-red-500 text-white font-bold transition-all"
+                                        type="button"
+                                        onClick={() => {
+                                            if (confirm('Bạn có chắc muốn xóa tất cả lời chúc?')) {
+                                                setTetWishes([]);
+                                            }
+                                        }}
+                                        className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-sm font-bold transition-all"
                                     >
-                                        🗑️
+                                        🗑️ Xóa tất cả
                                     </button>
-                                </div>
-                            ))}
+                                )}
+                            </div>
+
+                            <div className="space-y-3 max-h-96 overflow-y-auto">
+                                {tetWishes.map((wish, index) => (
+                                    <div key={index} className="flex items-center gap-3 bg-black/30 p-4 rounded-lg border border-yellow-500/30">
+                                        <span className="text-2xl">🎊</span>
+                                        <p className="flex-1 text-white">{wish}</p>
+                                        <button
+                                            onClick={() => removeWish(index)}
+                                            className="px-3 py-2 rounded bg-red-600 hover:bg-red-500 text-white font-bold transition-all"
+                                        >
+                                            🗑️
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
 
                         {tetWishes.length === 0 && (
-                            <div className="text-center py-8 text-gray-400">
-                                Chưa có lời chúc nào. Hãy thêm lời chúc tết!
+                            <div className="text-center py-8 text-gray-400 bg-black/20 rounded-lg border-2 border-dashed border-gray-600">
+                                <p className="text-lg mb-2">Chưa có lời chúc nào</p>
+                                <p className="text-sm">Hãy import từ thư viện hoặc thêm lời chúc thủ công!</p>
                             </div>
                         )}
 
                         <button
                             onClick={handleUpdateConfig}
                             disabled={isLoading}
-                            className="w-full py-4 rounded-lg bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-400 hover:to-yellow-500 text-red-900 font-bold text-xl disabled:opacity-50 transition-all transform hover:scale-105 active:scale-95 shadow-lg"
+                            className="w-full py-4 rounded-lg bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-400 hover:to-yellow-500 text-red-900 font-bold text-xl disabled:opacity-50 transition-all transform hover:scale-105 active:scale-95 shadow-lg mt-6"
                         >
                             {isLoading ? 'Đang lưu...' : '💾 Lưu lời chúc'}
                         </button>
